@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance Stories</title>
+<style>
+  :root{
+    --bg:#0e1428; --card:#172039; --ink:#eef2ff; --muted:#9aa6c8;
+    --gold:#f5c451; --green:#46d39a; --red:#ef6b73; --blue:#5aa9ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(900px 600px at 80% -10%,#1d2a52,transparent),var(--bg);
+    color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  header{text-align:center;padding:46px 20px 10px;position:relative}
+  header h1{
+    font-size:clamp(30px,5vw,52px);font-weight:800;letter-spacing:-1px;
+    background:linear-gradient(90deg,var(--gold),var(--green),var(--blue));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  header p{color:var(--muted);margin-top:8px;font-size:16px}
+
+  .menu{max-width:760px;margin:0 auto;padding:14px 20px 0}
+  .cats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .cat{
+    background:transparent;border:1px solid #2c385f;color:var(--muted);
+    padding:9px 20px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;
+    transition:.2s;
+  }
+  .cat:hover{color:var(--ink)}
+  .cat.active{background:var(--blue);color:#06122a;border-color:var(--blue)}
+  .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 0 4px}
+  .tab{
+    background:var(--card);border:1px solid #26315a;color:var(--muted);
+    padding:8px 15px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:600;
+    transition:.2s;
+  }
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:var(--gold);color:#1a1206;border-color:var(--gold)}
+
+  .player{
+    max-width:760px;margin:10px auto 60px;background:var(--card);
+    border:1px solid #26315a;border-radius:24px;overflow:hidden;
+  }
+  .phasebar{display:flex;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .phasebar div{flex:1;text-align:center;padding:10px;color:var(--muted);background:#10182f}
+  .phasebar div.on{color:#1a1206;background:var(--gold)}
+  .phasebar div.on.concept{background:var(--green)}
+
+  .stage{
+    position:relative;height:340px;background:#0c1230;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    opacity:0;transition:opacity .5s ease}
+  .scene.show{opacity:1}
+
+  .caption{min-height:124px;padding:22px 28px;font-size:18px;line-height:1.5;border-top:1px solid #26315a}
+  .caption b{color:var(--gold)}
+  .caption .c{color:var(--green)}
+  .caption .r{color:var(--red)}
+  .caption .map{display:block;margin-top:10px;font-size:15px;color:var(--muted)}
+
+  .controls{display:flex;align-items:center;gap:14px;padding:16px 24px;border-top:1px solid #26315a}
+  button.ctl{
+    background:#10182f;border:1px solid #26315a;color:var(--ink);
+    width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:16px;transition:.2s;
+  }
+  button.ctl:hover{border-color:var(--gold)}
+  button.play{background:var(--gold);color:#1a1206;border:none;font-weight:800}
+  .dots{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
+  .dot{width:9px;height:9px;border-radius:50%;background:#2c385f;cursor:pointer;transition:.2s}
+  .dot.on{background:var(--gold);transform:scale(1.35)}
+  .dot.on.concept{background:var(--green)}
+
+  @keyframes fall{0%{transform:translateY(-40px);opacity:0}20%{opacity:1}100%{transform:translateY(70px);opacity:1}}
+  @keyframes sprout{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+  @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+  @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  @keyframes rise{0%{transform:translateY(30px);opacity:0}100%{transform:translateY(0);opacity:1}}
+  @keyframes glow{0%,100%{opacity:.4}50%{opacity:1}}
+  .a-fall{animation:fall 2.4s ease-in infinite}
+  .a-sprout{animation:sprout 1s ease-out both;transform-origin:bottom}
+  .a-pop{animation:pop .7s ease-out both}
+  .a-sway{animation:sway 3s ease-in-out infinite;transform-origin:bottom}
+  .a-shake{animation:shake .5s ease-in-out 3}
+  .a-rise{animation:rise .8s ease-out both}
+  .a-glow{animation:glow 2s ease-in-out infinite}
+
+  /* ---- admin ---- */
+  .adminlink{
+    position:absolute;top:18px;right:22px;font-size:13px;color:var(--muted);
+    cursor:pointer;border:1px solid #2c385f;padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .adminlink:hover{color:var(--ink);border-color:var(--gold)}
+  .adminbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 0 2px}
+  .adminbar button{
+    background:#10182f;border:1px solid #2c385f;color:var(--ink);
+    padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:.2s;
+  }
+  .adminbar button:hover{border-color:var(--gold)}
+  .adminbar button.primary{background:var(--green);color:#06122a;border:none}
+  .adminbar button.danger{border-color:#5a2630;color:var(--red)}
+  .tabbtn{margin-left:9px;cursor:pointer;opacity:.65;font-size:12px}
+  .tabbtn:hover{opacity:1;color:var(--gold)}
+
+  .modal{
+    position:fixed;inset:0;background:rgba(4,8,20,.82);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal.show{display:flex}
+  .modalbox{
+    background:var(--card);border:1px solid #2c385f;border-radius:18px;
+    max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:24px;color:var(--ink);
+  }
+  .modalbox h3{margin-bottom:12px;font-size:20px}
+  .modalbox label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
+  .modalbox input,.modalbox textarea,.modalbox select{
+    width:100%;background:#0c1230;border:1px solid #2c385f;color:var(--ink);
+    border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;
+  }
+  .modalbox textarea{resize:vertical;line-height:1.4}
+  .scene-ed{border:1px solid #26315a;border-radius:12px;padding:12px;margin:10px 0;background:#10182f}
+  .scene-ed .row{display:flex;gap:8px;align-items:center}
+  .scene-ed .row b{font-size:12px;color:var(--gold);margin-right:auto}
+  .scene-ed .row select{width:auto}
+  .mini{width:auto !important;padding:5px 10px !important;font-size:12px;cursor:pointer;
+    background:#10182f;border:1px solid #2c385f;color:var(--ink);border-radius:7px;font-family:inherit}
+  .mini:hover{border-color:var(--gold)}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .modal-actions button{padding:9px 20px;border-radius:8px;cursor:pointer;font-weight:700;border:none;font-size:14px}
+  #ed-cancel{background:#10182f;color:var(--ink);border:1px solid #2c385f}
+  #ed-save{background:var(--green);color:#06122a}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Finance Stories</h1>
+  <p>A story you know &mdash; replayed with the money concept inside it</p>
+  <div class="adminlink" id="adminlink">Admin</div>
+</header>
+
+<div class="menu">
+  <div class="cats" id="cats"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="adminbar" id="adminbar" style="display:none"></div>
+</div>
+
+<div class="player">
+  <div class="phasebar" id="phasebar">
+    <div data-ph="story">The Story</div>
+    <div data-ph="morph">Same Story&hellip;</div>
+    <div data-ph="concept">&hellip;With Money</div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="caption" id="caption"></div>
+  <div class="controls">
+    <button class="ctl" id="prev">&#9664;</button>
+    <button class="ctl play" id="play">&#9658;</button>
+    <button class="ctl" id="next">&#9654;</button>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modalbox">
+    <h3 id="modalTitle">Edit story</h3>
+    <label>Story name</label>
+    <input id="ed-name" type="text" placeholder="e.g. Compound Interest">
+    <label>Category</label>
+    <input id="ed-cat" type="text" list="catlist" placeholder="e.g. Personal Finance">
+    <datalist id="catlist"></datalist>
+    <label>Scenes</label>
+    <div id="ed-scenes"></div>
+    <button class="mini" id="ed-addscene" style="margin-top:8px">+ Add scene</button>
+    <div class="modal-actions">
+      <button id="ed-cancel">Cancel</button>
+      <button id="ed-save">Save story</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- reusable SVG pieces ---------- */
+const tree = (x,s,cls='') => `
+  <g transform="translate(${x},0)" class="${cls}">
+    <rect x="-7" y="190" width="14" height="60" rx="4" fill="#8a5a32"/>
+    <circle cx="0" cy="${190-40*s}" r="${42*s}" fill="#46d39a"/>
+    <circle cx="${-30*s}" cy="${190-15*s}" r="${28*s}" fill="#3cbd88"/>
+    <circle cx="${30*s}" cy="${190-15*s}" r="${28*s}" fill="#3cbd88"/>
+  </g>`;
+const coinStack = (x,n,cls='') => {
+  let g=`<g transform="translate(${x},0)" class="${cls}">`;
+  for(let i=0;i<n;i++) g+=`<ellipse cx="0" cy="${250-12*i}" rx="34" ry="12" fill="#f5c451" stroke="#caa23c" stroke-width="2"/>`;
+  return g+`</g>`;
+};
+const person = (x,cls='',shirt='#5aa9ff') => `
+  <g transform="translate(${x},0)" class="${cls}">
+    <circle cx="0" cy="150" r="22" fill="#ffd9a8"/>
+    <rect x="-20" y="174" width="40" height="56" rx="14" fill="${shirt}"/>
+  </g>`;
+const apple = (x,y) => `<circle cx="${x}" cy="${y}" r="7" fill="#ef6b73" stroke="#c94a52" stroke-width="2"/>`;
+const jar = (x,frac,color) => `
+  <g transform="translate(${x},0)">
+    <rect x="-26" y="120" width="52" height="120" rx="10" fill="#0c1230" stroke="${color}" stroke-width="3"/>
+    <rect x="-22" y="${236-112*frac}" width="44" height="${112*frac}" rx="6" fill="${color}" opacity=".8"/>
+  </g>`;
+const arrow = `<text x="300" y="170" font-size="42" fill="#9aa6c8" text-anchor="middle">&#8594;</text>`;
+
+/* ---------- stories (default seed) ---------- */
+const SEED = [
+/* ============ PERSONAL FINANCE ============ */
+{cat:"Personal Finance", name:"Compound Interest", scenes:[
+  {ph:"story",cap:`<b>Maya</b> plants a <b>single apple tree</b> in her empty field.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(120)}${tree(360,1,'a-sway')}</svg>`},
+  {ph:"story",cap:`Each season the tree grows apples &mdash; and every apple drops <b>seeds</b> onto the ground.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${tree(300,1,'a-sway')}${apple(270,140)}${apple(330,150)}
+     <circle class="a-fall" cx="280" cy="200" r="6" fill="#caa23c"/>
+     <circle class="a-fall" cx="320" cy="200" r="6" fill="#caa23c" style="animation-delay:.8s"/>
+     <circle class="a-fall" cx="300" cy="200" r="6" fill="#caa23c" style="animation-delay:1.6s"/></svg>`},
+  {ph:"story",cap:`Those seeds <b>sprout into new trees</b>. Maya did nothing &mdash; the field grew them for free.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${tree(300,1)}${tree(150,.55,'a-sprout')}${tree(450,.55,'a-sprout')}</svg>`},
+  {ph:"story",cap:`Year after year, the <b>new trees also drop seeds</b> &mdash; growing even more trees.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${tree(300,1)}${tree(150,.7)}${tree(450,.7)}
+     ${tree(70,.45,'a-sprout')}${tree(230,.45,'a-sprout')}${tree(370,.45,'a-sprout')}${tree(530,.45,'a-sprout')}</svg>`},
+  {ph:"story",cap:`One tree became a whole <b>orchard</b> &mdash; growing <b>faster every year</b>, because every tree now makes trees.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${tree(60,.6)}${tree(160,.85)}${tree(260,1)}${tree(360,.9)}${tree(460,.7)}${tree(540,.5)}</svg>`},
+  {ph:"morph",cap:`Now the <b>exact same story</b> &mdash; but the tree is your <span class="c">money</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%"><g class="a-rise">${tree(220,.9)}</g>${arrow}<g class="a-rise" style="animation-delay:.4s">${coinStack(420,5)}</g></svg>`},
+  {ph:"concept",cap:`You <span class="c">deposit $1,000</span> into a savings account.<span class="map">The apple tree &rarr; your starting money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(120)}<g class="a-pop">${coinStack(380,8)}</g></svg>`},
+  {ph:"concept",cap:`After one year it earns <span class="c">$50 of interest</span> &mdash; money the bank adds for free.<span class="map">The apples &amp; seeds &rarr; the interest your money earns.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${coinStack(300,8)}
+     <circle class="a-fall" cx="270" cy="120" r="9" fill="#f5c451"/>
+     <circle class="a-fall" cx="330" cy="120" r="9" fill="#f5c451" style="animation-delay:.8s"/>
+     <circle class="a-fall" cx="300" cy="120" r="9" fill="#f5c451" style="animation-delay:1.6s"/></svg>`},
+  {ph:"concept",cap:`That $50 <span class="c">joins your money</span> &mdash; and it will earn interest too.<span class="map">Seeds sprouting into new trees &rarr; interest earning its own interest.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${coinStack(300,8)}<g class="a-pop">${coinStack(170,3)}</g><g class="a-pop" style="animation-delay:.3s">${coinStack(430,3)}</g></svg>`},
+  {ph:"concept",cap:`Year after year your interest earns interest. Your <span class="c">$1,000 snowballs into a fortune</span>.<span class="map">The orchard &rarr; your compounding wealth. Same story, just money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${coinStack(70,3)}${coinStack(170,5)}${coinStack(270,8)}${coinStack(370,11)}${coinStack(490,15)}</svg>`},
+]},
+
+{cat:"Personal Finance", name:"Diversification", scenes:[
+  {ph:"story",cap:`<b>Farmer Sam</b> collects every egg he owns and piles them <b>all into one basket</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(140)}
+     <path d="M330 150 h120 l-18 90 h-84 z" fill="#3a2a18" stroke="#f5c451" stroke-width="4"/>
+     <circle cx="365" cy="150" r="14" fill="#fff"/><circle cx="395" cy="148" r="14" fill="#fff"/>
+     <circle cx="425" cy="150" r="14" fill="#fff"/><circle cx="380" cy="135" r="14" fill="#fff"/>
+     <circle cx="410" cy="135" r="14" fill="#fff"/></svg>`},
+  {ph:"story",cap:`Sam <span class="r">trips on a rock</span>. The basket falls &mdash; and <span class="r">every single egg breaks</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%" class="a-shake">
+     <path d="M250 200 h120 l-18 60 h-84 z" fill="#3a2a18" stroke="#ef6b73" stroke-width="4"/>
+     <path d="M280 250 l10 -10 l8 12 l10 -8 l9 12 l10 -10" fill="none" stroke="#ef6b73" stroke-width="4"/>
+     <text x="430" y="150" font-size="46" fill="#ef6b73">&#9889;</text></svg>`},
+  {ph:"story",cap:`Next harvest Sam is wiser. He <b>splits his eggs across four baskets</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     ${[80,210,340,470].map(x=>`<path d="M${x} 170 h70 l-10 60 h-50 z" fill="#3a2a18" stroke="#f5c451" stroke-width="3"/>
+       <circle cx="${x+25}" cy="170" r="11" fill="#fff"/><circle cx="${x+48}" cy="170" r="11" fill="#fff"/>`).join('')}</svg>`},
+  {ph:"story",cap:`Sam trips again &mdash; but only <span class="r">one basket falls</span>. The other <span class="c">three are safe</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-shake"><path d="M80 200 h70 l-10 60 h-50 z" fill="#3a2a18" stroke="#ef6b73" stroke-width="3"/></g>
+     ${[210,340,470].map(x=>`<path d="M${x} 170 h70 l-10 60 h-50 z" fill="#3a2a18" stroke="#46d39a" stroke-width="3"/>
+       <circle cx="${x+25}" cy="170" r="11" fill="#fff"/><circle cx="${x+48}" cy="170" r="11" fill="#fff"/>`).join('')}</svg>`},
+  {ph:"morph",cap:`Same story &mdash; the eggs are your <span class="c">money</span>, each basket is one <span class="c">investment</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%"><g class="a-rise"><circle cx="200" cy="150" r="26" fill="#fff"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><ellipse cx="400" cy="150" rx="30" ry="28" fill="#f5c451" stroke="#caa23c" stroke-width="3"/></g></svg>`},
+  {ph:"concept",cap:`Put <span class="r">all your money into one company's stock</span>. If that company crashes&hellip;<span class="map">One basket &rarr; one single stock.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <path d="M250 150 h140 l-20 100 h-100 z" fill="#3a2a18" stroke="#ef6b73" stroke-width="4"/>
+     ${[290,330,370,310,350].map((x,i)=>`<ellipse cx="${x}" cy="${150-(i%2)*15}" rx="20" ry="18" fill="#f5c451" stroke="#caa23c" stroke-width="2"/>`).join('')}</svg>`},
+  {ph:"concept",cap:`&hellip;<span class="r">you lose everything</span> &mdash; just like Sam's one dropped basket.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%" class="a-shake">
+     <path d="M250 200 h140 l-20 60 h-100 z" fill="#3a2a18" stroke="#ef6b73" stroke-width="4"/>
+     <text x="320" y="150" font-size="54" fill="#ef6b73" text-anchor="middle">&#9889;</text></svg>`},
+  {ph:"concept",cap:`Spread money across <span class="c">many investments</span>. If one crashes, the rest keep you safe.<span class="map">Four baskets &rarr; a diversified portfolio. Same story, just money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-shake"><path d="M70 200 h90 l-12 70 h-66 z" fill="#3a2a18" stroke="#ef6b73" stroke-width="3"/></g>
+     ${[210,330,450].map(x=>`<path d="M${x} 160 h90 l-12 70 h-66 z" fill="#3a2a18" stroke="#46d39a" stroke-width="3"/>
+       <ellipse cx="${x+28}" cy="160" rx="16" ry="15" fill="#f5c451" stroke="#caa23c" stroke-width="2"/>
+       <ellipse cx="${x+58}" cy="160" rx="16" ry="15" fill="#f5c451" stroke="#caa23c" stroke-width="2"/>`).join('')}</svg>`},
+]},
+
+{cat:"Personal Finance", name:"Inflation", scenes:[
+  {ph:"story",cap:`<b>Leo</b> saves a <b>big block of ice</b> in his yard. Today it is huge and solid.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(130)}<rect class="a-pop" x="330" y="90" width="160" height="170" rx="14" fill="#bfe4ff"/></svg>`},
+  {ph:"story",cap:`But the sun shines every day. <b>Slowly, quietly, the ice melts</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="120" cy="80" r="40" fill="#f5c451" class="a-glow"/>
+     <rect x="350" y="140" width="120" height="120" rx="12" fill="#bfe4ff"/>
+     <circle class="a-fall" cx="380" cy="260" r="6" fill="#5aa9ff"/>
+     <circle class="a-fall" cx="440" cy="260" r="6" fill="#5aa9ff" style="animation-delay:1s"/></svg>`},
+  {ph:"story",cap:`Leo never touched it &mdash; yet a year later it is <span class="r">half the size</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="200" y="150" width="160" height="110" rx="12" fill="#bfe4ff" opacity=".4"/>
+     <rect x="240" y="195" width="80" height="65" rx="10" fill="#bfe4ff"/></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the block of ice is the <span class="c">money sitting in your pocket</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%"><g class="a-rise"><rect x="170" y="120" width="90" height="90" rx="10" fill="#bfe4ff"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><ellipse cx="420" cy="165" rx="40" ry="38" fill="#f5c451" stroke="#caa23c" stroke-width="3"/></g></svg>`},
+  {ph:"concept",cap:`You keep <span class="c">$100 in cash</span>. The number on the bill never changes.<span class="map">The ice block &rarr; your cash.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(130)}
+     <rect class="a-pop" x="330" y="110" width="170" height="100" rx="12" fill="#46d39a"/>
+     <text x="415" y="172" font-size="44" fill="#0c1230" text-anchor="middle" font-weight="800">$100</text></svg>`},
+  {ph:"concept",cap:`But prices rise every year &mdash; that is <span class="r">inflation</span>, the invisible sun.<span class="map">The sun &rarr; rising prices.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="120" cy="80" r="40" fill="#ef6b73" class="a-glow"/>
+     <rect x="320" y="140" width="150" height="90" rx="12" fill="#46d39a"/>
+     <text x="395" y="195" font-size="36" fill="#0c1230" text-anchor="middle" font-weight="800">$100</text>
+     <circle class="a-fall" cx="360" cy="230" r="6" fill="#ef6b73"/>
+     <circle class="a-fall" cx="430" cy="230" r="6" fill="#ef6b73" style="animation-delay:1s"/></svg>`},
+  {ph:"concept",cap:`The bill still says $100 &mdash; but it now <span class="r">buys far less</span>. Idle cash quietly shrinks.<span class="map">The melted block &rarr; lost buying power. Same story, just money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="200" y="150" width="170" height="100" rx="12" fill="#46d39a" opacity=".4"/>
+     <rect x="245" y="195" width="80" height="55" rx="8" fill="#46d39a"/>
+     <text x="285" y="232" font-size="24" fill="#0c1230" text-anchor="middle" font-weight="800">$60</text></svg>`},
+]},
+
+{cat:"Personal Finance", name:"Emergency Fund", scenes:[
+  {ph:"story",cap:`<b>Priya</b> keeps a <b>spare tire</b> bolted in her car trunk. She has never once needed it.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="180" y="150" width="240" height="70" rx="20" fill="#5aa9ff"/>
+     <rect x="240" y="110" width="120" height="50" rx="14" fill="#5aa9ff"/>
+     <circle cx="240" cy="230" r="30" fill="#222a44"/><circle cx="360" cy="230" r="30" fill="#222a44"/>
+     <circle class="a-pop" cx="470" cy="180" r="34" fill="none" stroke="#46d39a" stroke-width="14"/></svg>`},
+  {ph:"story",cap:`On the highway &mdash; <span class="r">BANG</span>. A tire blows out. The car limps to the shoulder.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%" class="a-shake">
+     <rect x="180" y="150" width="240" height="70" rx="20" fill="#5aa9ff"/>
+     <rect x="240" y="110" width="120" height="50" rx="14" fill="#5aa9ff"/>
+     <circle cx="240" cy="232" r="30" fill="#222a44"/>
+     <path d="M335 240 q25 -22 50 0 z" fill="#ef6b73"/>
+     <text x="360" y="120" font-size="40" fill="#ef6b73">&#9889;</text></svg>`},
+  {ph:"story",cap:`Priya opens the trunk, <b>fits the spare</b>, and drives on &mdash; no tow truck, no panic.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="180" y="150" width="240" height="70" rx="20" fill="#5aa9ff"/>
+     <rect x="240" y="110" width="120" height="50" rx="14" fill="#5aa9ff"/>
+     <circle cx="240" cy="230" r="30" fill="#222a44"/>
+     <circle cx="360" cy="230" r="30" fill="#46d39a"/><circle cx="360" cy="230" r="12" fill="#222a44"/></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the spare tire is <span class="c">money you set aside</span> for trouble.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><circle cx="200" cy="160" r="40" fill="none" stroke="#46d39a" stroke-width="16"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s">${coinStack(420,5)}</g></svg>`},
+  {ph:"concept",cap:`You quietly save <span class="c">3&ndash;6 months of expenses</span> in a separate account.<span class="map">The spare tire &rarr; your emergency fund.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(130)}<g class="a-pop">${coinStack(390,9)}</g></svg>`},
+  {ph:"concept",cap:`One day a <span class="r">sudden cost hits</span> &mdash; a job loss, a medical bill, a broken boiler.<span class="map">The blowout &rarr; an unexpected emergency.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%" class="a-shake">
+     <text x="300" y="180" font-size="80" fill="#ef6b73" text-anchor="middle">&#9889;</text></svg>`},
+  {ph:"concept",cap:`You tap the fund, cover the bill, and <span class="c">keep going</span> &mdash; no debt, no panic.<span class="map">Fitting the spare &rarr; using your savings. Same story, just money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(130,'','#46d39a')}${coinStack(390,5)}
+     <path d="M360 110 l18 22 l34 -40" fill="none" stroke="#46d39a" stroke-width="9" stroke-linecap="round"/></svg>`},
+]},
+
+{cat:"Personal Finance", name:"Budgeting", scenes:[
+  {ph:"story",cap:`Every morning a <b>baker</b> carries in one big <b>sack of flour</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(140,'','#f5c451')}
+     <ellipse class="a-pop" cx="380" cy="170" rx="70" ry="80" fill="#e7e0cf"/>
+     <path d="M340 100 q40 -24 80 0" fill="none" stroke="#caa23c" stroke-width="6"/></svg>`},
+  {ph:"story",cap:`Before baking, she <b>pours it into labeled jars</b> &mdash; bread, cake, and one saved for tomorrow.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${jar(160,.7,'#f5c451')}${jar(300,.55,'#ef6b73')}${jar(440,.4,'#46d39a')}</svg>`},
+  {ph:"story",cap:`When a customer wants extra, she checks a jar &mdash; she <b>never runs out</b>, because every cup had a place.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${jar(160,.55,'#f5c451')}${jar(300,.4,'#ef6b73')}${jar(440,.3,'#46d39a')}
+     <text x="300" y="80" font-size="22" fill="#46d39a" text-anchor="middle">&#10003; every cup planned</text></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the sack of flour is your <span class="c">monthly paycheck</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><ellipse cx="200" cy="160" rx="55" ry="62" fill="#e7e0cf"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s">${coinStack(420,6)}</g></svg>`},
+  {ph:"concept",cap:`Your <span class="c">paycheck</span> arrives &mdash; one lump sum, just like the baker's sack.<span class="map">The flour &rarr; your income.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(140)}<g class="a-pop">${coinStack(390,9)}</g></svg>`},
+  {ph:"concept",cap:`Before spending, you <span class="c">split it into jars</span>: rent, food, savings.<span class="map">The labeled jars &rarr; your budget categories.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${jar(160,.7,'#5aa9ff')}${jar(300,.5,'#ef6b73')}${jar(440,.55,'#46d39a')}
+     <text x="160" y="270" font-size="15" fill="#9aa6c8" text-anchor="middle">rent</text>
+     <text x="300" y="270" font-size="15" fill="#9aa6c8" text-anchor="middle">food</text>
+     <text x="440" y="270" font-size="15" fill="#9aa6c8" text-anchor="middle">savings</text></svg>`},
+  {ph:"concept",cap:`Every dollar has a job <span class="c">before</span> it is spent &mdash; so you never run short.<span class="map">Never running out of flour &rarr; living within your means. Same story, just money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${jar(160,.5,'#5aa9ff')}${jar(300,.35,'#ef6b73')}${jar(440,.45,'#46d39a')}
+     <text x="300" y="80" font-size="22" fill="#46d39a" text-anchor="middle">&#10003; every dollar planned</text></svg>`},
+]},
+
+/* ============ MICROECONOMICS ============ */
+{cat:"Microeconomics", name:"Supply & Demand", scenes:[
+  {ph:"story",cap:`On a <b>blazing hot day</b>, a long line forms at <b>Mia's lemonade stand</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="90" cy="70" r="38" fill="#f5c451" class="a-glow"/>
+     <rect x="380" y="150" width="120" height="90" fill="#caa23c"/><rect x="372" y="138" width="136" height="16" fill="#f5c451"/>
+     ${[120,180,240,300].map(x=>person(x,'').replace(/translate\((\d+),0\)/,`translate(${x},0)`)).join('')}</svg>`},
+  {ph:"story",cap:`Mia is nearly <span class="r">out of lemonade</span> &mdash; yet people keep coming. So she <b>raises the price</b>. They still buy.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="240" y="150" width="120" height="90" fill="#caa23c"/><rect x="232" y="138" width="136" height="16" fill="#f5c451"/>
+     <text x="300" y="110" font-size="40" fill="#ef6b73" text-anchor="middle">&#8593; price</text>
+     ${person(120)}${person(180)}${person(440)}</svg>`},
+  {ph:"story",cap:`Next day it is <b>cold and grey</b>. Nobody stops. So Mia <b>lowers the price</b> to tempt a few buyers.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <ellipse cx="120" cy="70" rx="55" ry="30" fill="#5b6890"/>
+     <rect x="240" y="150" width="120" height="90" fill="#caa23c"/><rect x="232" y="138" width="136" height="16" fill="#f5c451"/>
+     <text x="300" y="115" font-size="38" fill="#46d39a" text-anchor="middle">&#8595; price</text></svg>`},
+  {ph:"morph",cap:`Same story &mdash; lemonade is <span class="c">any product</span>, and the line is <span class="c">demand</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><rect x="160" y="120" width="90" height="90" fill="#caa23c"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><text x="420" y="180" font-size="44" fill="#46d39a" text-anchor="middle">&#128176;</text></g></svg>`},
+  {ph:"concept",cap:`When <span class="c">many buyers</span> want something that is <span class="r">scarce</span>, the <b>price rises</b>.<span class="map">The hot-day crowd &rarr; high demand, low supply.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <line x1="80" y1="240" x2="520" y2="240" stroke="#26315a" stroke-width="4"/>
+     <line x1="80" y1="240" x2="80" y2="40" stroke="#26315a" stroke-width="4"/>
+     <path d="M110 230 L470 70" stroke="#ef6b73" stroke-width="6"/>
+     <circle cx="380" cy="110" r="12" fill="#f5c451"/></svg>`},
+  {ph:"concept",cap:`When <span class="r">few want it</span> and there is <span class="c">plenty</span>, the <b>price falls</b>.<span class="map">The cold, empty day &rarr; low demand, high supply.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <line x1="80" y1="240" x2="520" y2="240" stroke="#26315a" stroke-width="4"/>
+     <line x1="80" y1="240" x2="80" y2="40" stroke="#26315a" stroke-width="4"/>
+     <path d="M110 230 L470 70" stroke="#ef6b73" stroke-width="6"/>
+     <circle cx="180" cy="200" r="12" fill="#46d39a"/></svg>`},
+  {ph:"concept",cap:`A <b>price</b> is simply where <span class="c">how much people want</span> meets <span class="c">how much exists</span>.<span class="map">Mia's pricing &rarr; the law of supply and demand. Same story, just markets.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <line x1="80" y1="240" x2="520" y2="240" stroke="#26315a" stroke-width="4"/>
+     <line x1="80" y1="240" x2="80" y2="40" stroke="#26315a" stroke-width="4"/>
+     <path d="M110 230 L470 70" stroke="#ef6b73" stroke-width="6"/>
+     <path d="M110 70 L470 230" stroke="#46d39a" stroke-width="6"/>
+     <circle cx="290" cy="150" r="14" fill="#f5c451"/></svg>`},
+]},
+
+{cat:"Microeconomics", name:"Opportunity Cost", scenes:[
+  {ph:"story",cap:`At the fair, <b>Sam</b> has exactly <b>one ride ticket</b> &mdash; no more.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(160)}
+     <g class="a-pop"><rect x="340" y="130" width="160" height="70" rx="10" fill="#f5c451"/>
+     <line x1="380" y1="130" x2="380" y2="200" stroke="#caa23c" stroke-width="3" stroke-dasharray="6 5"/></g></svg>`},
+  {ph:"story",cap:`He can ride the <b>roller coaster</b> OR the <b>ferris wheel</b> &mdash; but not both.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <path d="M70 220 Q150 80 230 220" fill="none" stroke="#ef6b73" stroke-width="8"/>
+     <circle cx="450" cy="150" r="80" fill="none" stroke="#5aa9ff" stroke-width="8"/>
+     <line x1="450" y1="70" x2="450" y2="230" stroke="#5aa9ff" stroke-width="4"/>
+     <line x1="370" y1="150" x2="530" y2="150" stroke="#5aa9ff" stroke-width="4"/></svg>`},
+  {ph:"story",cap:`He picks the coaster. The <span class="r">ferris wheel ride is gone</span> &mdash; that is what choosing cost him.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <path d="M70 220 Q150 80 230 220" fill="none" stroke="#46d39a" stroke-width="10"/>
+     <text x="150" y="260" font-size="20" fill="#46d39a" text-anchor="middle">&#10003; chosen</text>
+     <g opacity=".3"><circle cx="450" cy="150" r="80" fill="none" stroke="#ef6b73" stroke-width="8"/>
+     <line x1="450" y1="70" x2="450" y2="230" stroke="#ef6b73" stroke-width="4"/></g>
+     <text x="450" y="260" font-size="20" fill="#ef6b73" text-anchor="middle">&#10007; given up</text></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the ticket is your <span class="c">money</span> (or your <span class="c">time</span>).`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><rect x="160" y="135" width="120" height="55" rx="8" fill="#f5c451"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s">${coinStack(420,4)}</g></svg>`},
+  {ph:"concept",cap:`You have <span class="c">$50</span> &mdash; one ticket to spend.<span class="map">The ride ticket &rarr; your limited money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(160)}<g class="a-pop">${coinStack(400,5)}</g></svg>`},
+  {ph:"concept",cap:`Spend it on <b>dinner out</b>, and you <span class="r">cannot also</span> buy the concert ticket.<span class="map">Two rides, one ticket &rarr; two wants, one budget.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="170" cy="160" r="55" fill="#46d39a"/><text x="170" y="170" font-size="22" fill="#06122a" text-anchor="middle">dinner</text>
+     <g opacity=".3"><circle cx="430" cy="160" r="55" fill="#ef6b73"/></g>
+     <text x="430" y="170" font-size="22" fill="#ef6b73" text-anchor="middle">concert</text></svg>`},
+  {ph:"concept",cap:`The true cost of any choice is <span class="c">the best thing you gave up</span> &mdash; the opportunity cost.<span class="map">The missed ferris wheel &rarr; the opportunity cost. Same story, just money.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <text x="300" y="130" font-size="26" fill="#46d39a" text-anchor="middle">choice = what you pick</text>
+     <text x="300" y="190" font-size="26" fill="#ef6b73" text-anchor="middle">+ what you gave up</text></svg>`},
+]},
+
+{cat:"Microeconomics", name:"Competition", scenes:[
+  {ph:"story",cap:`<b>One food truck</b> sits alone on a street. Its food is plain, its price is high &mdash; people still queue.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="220" y="130" width="160" height="90" rx="10" fill="#ef6b73"/>
+     <circle cx="250" cy="230" r="22" fill="#222a44"/><circle cx="350" cy="230" r="22" fill="#222a44"/>
+     <text x="300" y="100" font-size="22" fill="#9aa6c8" text-anchor="middle">no choice</text></svg>`},
+  {ph:"story",cap:`Then a <b>second truck</b> parks across the road. Suddenly customers <b>have a choice</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="80" y="130" width="150" height="80" rx="10" fill="#ef6b73"/>
+     <rect x="370" y="130" width="150" height="80" rx="10" fill="#5aa9ff"/>
+     <circle cx="110" cy="220" r="18" fill="#222a44"/><circle cx="200" cy="220" r="18" fill="#222a44"/>
+     <circle cx="400" cy="220" r="18" fill="#222a44"/><circle cx="490" cy="220" r="18" fill="#222a44"/></svg>`},
+  {ph:"story",cap:`To win the crowd, each truck <b>improves its food</b> and <b>lowers its price</b>. Customers win.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="80" y="130" width="150" height="80" rx="10" fill="#46d39a"/>
+     <rect x="370" y="130" width="150" height="80" rx="10" fill="#46d39a"/>
+     <text x="155" y="115" font-size="20" fill="#46d39a" text-anchor="middle">&#8595; price</text>
+     <text x="445" y="115" font-size="20" fill="#46d39a" text-anchor="middle">&#8593; quality</text></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the trucks are <span class="c">competing businesses</span> in a market.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><rect x="150" y="130" width="110" height="70" rx="8" fill="#5aa9ff"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><rect x="350" y="130" width="110" height="70" rx="8" fill="#46d39a"/></g></svg>`},
+  {ph:"concept",cap:`When <span class="r">one company</span> has no rivals, it can charge more and try less.<span class="map">The lone truck &rarr; a monopoly.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="230" y="120" width="140" height="100" rx="12" fill="#ef6b73"/>
+     <text x="300" y="180" font-size="24" fill="#06122a" text-anchor="middle">$$$</text></svg>`},
+  {ph:"concept",cap:`Add <span class="c">competitors</span>, and every firm must offer <span class="c">better products at lower prices</span>.<span class="map">The rival trucks &rarr; market competition.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     ${[120,250,380].map((x,i)=>`<rect x="${x}" y="130" width="100" height="80" rx="10" fill="#46d39a" opacity="${.6+i*.15}"/>`).join('')}</svg>`},
+  {ph:"concept",cap:`Competition is the force that <span class="c">protects the customer</span> &mdash; it pushes quality up and prices down.<span class="map">The price war &rarr; how markets serve buyers. Same story, just markets.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <text x="300" y="140" font-size="26" fill="#46d39a" text-anchor="middle">quality &#8593;</text>
+     <text x="300" y="200" font-size="26" fill="#46d39a" text-anchor="middle">price &#8595;</text></svg>`},
+]},
+
+/* ============ MACROECONOMICS ============ */
+{cat:"Macroeconomics", name:"Interest Rates", scenes:[
+  {ph:"story",cap:`A <b>gardener</b> tends a huge garden, fed by a <b>single faucet</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(120,'','#46d39a')}
+     <rect x="320" y="120" width="40" height="60" fill="#9aa6c8"/>
+     <circle cx="340" cy="110" r="22" fill="#5aa9ff"/>
+     ${[400,440,480,520].map(x=>`<rect x="${x}" y="200" width="10" height="40" fill="#46d39a"/>`).join('')}</svg>`},
+  {ph:"story",cap:`Open the tap <span class="r">too far</span> and the garden <span class="r">floods and rots</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="200" cy="90" r="22" fill="#5aa9ff"/>
+     <rect x="80" y="200" width="440" height="50" fill="#5aa9ff" opacity=".6"/>
+     <circle class="a-fall" cx="200" cy="140" r="10" fill="#5aa9ff"/>
+     <circle class="a-fall" cx="240" cy="140" r="10" fill="#5aa9ff" style="animation-delay:.6s"/>
+     <text x="380" y="120" font-size="40" fill="#ef6b73">&#9888;</text></svg>`},
+  {ph:"story",cap:`Turn it <span class="r">too low</span> and the garden <span class="r">dries and wilts</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="120" cy="80" r="38" fill="#f5c451" class="a-glow"/>
+     ${[300,340,380,420].map((x,i)=>`<path d="M${x} 240 q${10-i*2} -${50-i*8} ${4} -${50}" fill="none" stroke="#caa23c" stroke-width="8"/>`).join('')}</svg>`},
+  {ph:"story",cap:`So the gardener watches closely and <b>turns the tap up or down</b> to keep it just right.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">${person(120,'a-sway','#46d39a')}
+     <rect x="320" y="120" width="40" height="60" fill="#9aa6c8"/>
+     <circle cx="340" cy="100" r="26" fill="#f5c451"/>
+     ${[400,440,480,520].map(x=>`<circle cx="${x+5}" cy="200" r="20" fill="#46d39a"/>`).join('')}</svg>`},
+  {ph:"morph",cap:`Same story &mdash; the garden is the <span class="c">whole economy</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><circle cx="200" cy="160" r="55" fill="#46d39a"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><rect x="370" y="110" width="110" height="110" rx="14" fill="#5aa9ff"/>
+     <text x="425" y="178" font-size="40" fill="#06122a" text-anchor="middle">&#127970;</text></g></svg>`},
+  {ph:"concept",cap:`The <span class="c">central bank</span> controls one tap for the whole country: the <b>interest rate</b>.<span class="map">The gardener &amp; faucet &rarr; the central bank &amp; interest rates.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="280" y="100" width="40" height="70" fill="#9aa6c8"/>
+     <circle cx="300" cy="90" r="30" fill="#f5c451"/>
+     <text x="300" y="240" font-size="20" fill="#9aa6c8" text-anchor="middle">interest rate</text></svg>`},
+  {ph:"concept",cap:`If prices rise too fast (the garden <span class="r">floods</span>), it <b>raises rates</b> to slow borrowing and spending.<span class="map">Closing the tap &rarr; cooling an overheating economy.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <text x="300" y="130" font-size="34" fill="#ef6b73" text-anchor="middle">prices &#8593;&#8593;</text>
+     <text x="300" y="200" font-size="30" fill="#5aa9ff" text-anchor="middle">&#8594; raise rates</text></svg>`},
+  {ph:"concept",cap:`If the economy <span class="r">wilts</span> and slows, it <b>lowers rates</b> so cheap money flows again.<span class="map">Opening the tap &rarr; reviving a slow economy. Same story, just a nation.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <text x="300" y="130" font-size="34" fill="#ef6b73" text-anchor="middle">economy &#8595;</text>
+     <text x="300" y="200" font-size="30" fill="#46d39a" text-anchor="middle">&#8594; lower rates</text></svg>`},
+]},
+
+{cat:"Macroeconomics", name:"GDP", scenes:[
+  {ph:"story",cap:`At year's end, a <b>village</b> gathers <b>everything it produced</b> &mdash; grain, cloth, tools, baskets.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <ellipse cx="160" cy="200" rx="40" ry="46" fill="#e7e0cf"/>
+     <rect x="250" y="160" width="70" height="80" fill="#5aa9ff"/>
+     <rect x="360" y="180" width="50" height="60" fill="#9aa6c8"/>
+     <path d="M450 240 h70 l-10 -60 h-50 z" fill="#caa23c"/></svg>`},
+  {ph:"story",cap:`They <b>add it all into one big number</b> to see how the village did this year.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="300" cy="150" r="80" fill="none" stroke="#f5c451" stroke-width="8"/>
+     <text x="300" y="165" font-size="40" fill="#f5c451" text-anchor="middle">TOTAL</text></svg>`},
+  {ph:"story",cap:`A <span class="c">bigger number</span> than last year means a good year. A <span class="r">smaller one</span> means the village shrank.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="150" y="160" width="80" height="80" fill="#9aa6c8"/>
+     <rect x="350" y="90" width="80" height="150" fill="#46d39a"/>
+     <text x="190" y="270" font-size="16" fill="#9aa6c8" text-anchor="middle">last year</text>
+     <text x="390" y="270" font-size="16" fill="#46d39a" text-anchor="middle">this year</text></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the village is a whole <span class="c">country</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><rect x="160" y="150" width="90" height="70" fill="#caa23c"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><rect x="370" y="120" width="110" height="100" rx="10" fill="#5aa9ff"/>
+     <text x="425" y="185" font-size="40" fill="#06122a" text-anchor="middle">&#127758;</text></g></svg>`},
+  {ph:"concept",cap:`<span class="c">GDP</span> adds up <b>everything a country produces in a year</b> &mdash; all goods and services.<span class="map">The village's total harvest &rarr; the nation's GDP.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <circle cx="300" cy="150" r="85" fill="none" stroke="#46d39a" stroke-width="8"/>
+     <text x="300" y="165" font-size="46" fill="#46d39a" text-anchor="middle">GDP</text></svg>`},
+  {ph:"concept",cap:`When GDP <span class="c">grows</span>, the economy is expanding &mdash; more jobs, more income.<span class="map">A bigger harvest &rarr; economic growth.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     ${[100,200,300,400,500].map((x,i)=>`<rect x="${x}" y="${240-30*i}" width="60" height="${30*i+10}" fill="#46d39a"/>`).join('')}</svg>`},
+  {ph:"concept",cap:`When GDP <span class="r">shrinks</span>, the economy is contracting. It is the country's <b>yearly scorecard</b>.<span class="map">A poor harvest &rarr; a recession. Same story, just a nation.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     ${[100,200,300,400,500].map((x,i)=>`<rect x="${x}" y="${100+18*i}" width="60" height="${140-18*i}" fill="#ef6b73"/>`).join('')}</svg>`},
+]},
+
+{cat:"Macroeconomics", name:"Recession", scenes:[
+  {ph:"story",cap:`In a <b>factory town</b>, orders pour in. The factory runs hot and <b>everyone has work</b>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="200" y="120" width="200" height="120" fill="#5aa9ff"/>
+     <rect x="240" y="80" width="30" height="40" fill="#9aa6c8"/>
+     <circle class="a-fall" cx="255" cy="60" r="8" fill="#9aa6c8"/>
+     ${[120,440,500].map(x=>person(x)).join('')}</svg>`},
+  {ph:"story",cap:`Then the <span class="r">orders dry up</span>. The factory needs <span class="r">fewer workers</span> &mdash; some are sent home.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="200" y="120" width="200" height="120" fill="#5b6890"/>
+     ${person(480)}<g opacity=".3">${person(120)}${person(180)}</g></svg>`},
+  {ph:"story",cap:`Those workers <span class="r">spend less</span>. So the town's shops slow down &mdash; and they let staff go too.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <rect x="100" y="150" width="120" height="90" fill="#5b6890"/>
+     <rect x="380" y="150" width="120" height="90" fill="#5b6890"/>
+     <text x="300" y="120" font-size="26" fill="#ef6b73" text-anchor="middle">&#8595; spending &#8595; jobs</text></svg>`},
+  {ph:"morph",cap:`Same story &mdash; the factory town is a whole <span class="c">economy</span>.`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <g class="a-rise"><rect x="160" y="140" width="120" height="80" fill="#5aa9ff"/></g>${arrow}
+     <g class="a-rise" style="animation-delay:.4s"><rect x="370" y="120" width="110" height="100" rx="10" fill="#9aa6c8"/>
+     <text x="425" y="185" font-size="38" fill="#06122a" text-anchor="middle">&#127758;</text></g></svg>`},
+  {ph:"concept",cap:`A <span class="r">recession</span> is when the whole economy <b>slows down</b> &mdash; spending and output fall.<span class="map">The quiet factory &rarr; a shrinking economy.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <path d="M80 100 L260 110 L380 200 L520 230" fill="none" stroke="#ef6b73" stroke-width="7" stroke-linecap="round"/></svg>`},
+  {ph:"concept",cap:`Less spending means less demand, which means <span class="r">more job losses</span> &mdash; a downward spiral.<span class="map">The chain of layoffs &rarr; the recession spiral.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <text x="300" y="110" font-size="22" fill="#ef6b73" text-anchor="middle">spend less &#8594; sell less</text>
+     <text x="300" y="160" font-size="22" fill="#ef6b73" text-anchor="middle">&#8594; fire staff &#8594; spend less</text>
+     <path d="M180 190 A90 50 0 1 1 420 190" fill="none" stroke="#ef6b73" stroke-width="5"/>
+     <path d="M420 190 l-14 -16 l20 -2 z" fill="#ef6b73"/></svg>`},
+  {ph:"concept",cap:`Governments and central banks step in &mdash; cutting rates and spending &mdash; to <span class="c">restart the cycle</span>.<span class="map">Reopening the factory &rarr; economic recovery. Same story, just a nation.</span>`,
+   svg:`<svg viewBox="0 0 600 300" width="100%">
+     <path d="M80 230 L260 210 L380 130 L520 80" fill="none" stroke="#46d39a" stroke-width="7" stroke-linecap="round"/></svg>`},
+]},
+];
+
+/* ---------- persistence + admin ----------
+   NOTE: storage is the browser's localStorage and the admin gate is
+   client-side only. Edits are visible to THIS browser, not shared with
+   other visitors. For shared, secure editing this needs a backend. */
+const STORAGE_KEY='finance-stories-v1';
+const ADMIN_PASS='finance-admin';
+let stories, isAdmin=false, editIdx=-1, edScenes=[];
+function cloneSeed(){return JSON.parse(JSON.stringify(SEED));}
+function loadStories(){
+  try{const raw=localStorage.getItem(STORAGE_KEY);stories=raw?JSON.parse(raw):cloneSeed();}
+  catch(e){stories=cloneSeed();}
+  if(!Array.isArray(stories)||!stories.length)stories=cloneSeed();
+}
+function saveStories(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(stories));}catch(e){}}
+loadStories();
+
+/* ---------- player engine ---------- */
+let storyIdx=0, sceneIdx=0, playing=false, timer=null, curCat=null;
+const stage=document.getElementById('stage');
+const caption=document.getElementById('caption');
+const dotsEl=document.getElementById('dots');
+const tabsEl=document.getElementById('tabs');
+const catsEl=document.getElementById('cats');
+const phasebar=document.getElementById('phasebar');
+const playBtn=document.getElementById('play');
+
+function getCats(){return [...new Set(stories.map(s=>s.cat))];}
+curCat=getCats()[0];
+
+function buildCats(){
+  catsEl.innerHTML='';
+  getCats().forEach(c=>{
+    const el=document.createElement('div');
+    el.className='cat'+(c===curCat?' active':'');
+    el.textContent=c;
+    el.onclick=()=>{
+      curCat=c;
+      storyIdx=stories.findIndex(s=>s.cat===c);
+      sceneIdx=0; buildCats(); buildTabs(); render(); play();
+    };
+    catsEl.appendChild(el);
+  });
+}
+function buildTabs(){
+  tabsEl.innerHTML='';
+  stories.forEach((s,i)=>{
+    if(s.cat!==curCat) return;
+    const t=document.createElement('div');
+    t.className='tab'+(i===storyIdx?' active':'');
+    const label=document.createElement('span');
+    label.textContent=s.name;
+    label.onclick=()=>{storyIdx=i;sceneIdx=0;buildTabs();render();play();};
+    t.appendChild(label);
+    if(isAdmin){
+      const e=document.createElement('span');
+      e.className='tabbtn';e.textContent='✎';e.title='Edit story';
+      e.onclick=ev=>{ev.stopPropagation();openEditor(i);};
+      const d=document.createElement('span');
+      d.className='tabbtn';d.textContent='✕';d.title='Delete story';
+      d.onclick=ev=>{ev.stopPropagation();deleteStory(i);};
+      t.appendChild(e);t.appendChild(d);
+    }
+    tabsEl.appendChild(t);
+  });
+}
+
+function render(){
+  const scenes=stories[storyIdx].scenes;
+  const sc=scenes[sceneIdx];
+  stage.innerHTML=`<div class="scene show">${sc.svg}</div>`;
+  caption.innerHTML=sc.cap;
+  dotsEl.innerHTML='';
+  scenes.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i===sceneIdx?' on':'')+(s.ph==='concept'?' concept':'');
+    d.onclick=()=>{stop();sceneIdx=i;render();};
+    dotsEl.appendChild(d);
+  });
+  [...phasebar.children].forEach(p=>{
+    p.classList.toggle('on',p.dataset.ph===sc.ph);
+    p.classList.toggle('concept',sc.ph==='concept');
+  });
+}
+function play(){
+  playing=true;playBtn.innerHTML='&#10073;&#10073;';
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    const n=stories[storyIdx].scenes.length;
+    if(sceneIdx<n-1){sceneIdx++;render();}else{stop();}
+  },5200);
+}
+function stop(){playing=false;playBtn.innerHTML='&#9658;';clearInterval(timer);}
+playBtn.onclick=()=>{
+  if(playing)stop();
+  else{ if(sceneIdx===stories[storyIdx].scenes.length-1)sceneIdx=0; render(); play(); }
+};
+document.getElementById('next').onclick=()=>{
+  stop();const n=stories[storyIdx].scenes.length;
+  if(sceneIdx<n-1){sceneIdx++;render();}
+};
+document.getElementById('prev').onclick=()=>{stop();if(sceneIdx>0){sceneIdx--;render();}};
+
+/* ---------- admin: gate, delete, editor ---------- */
+const modal=document.getElementById('modal');
+const adminbar=document.getElementById('adminbar');
+const adminlink=document.getElementById('adminlink');
+
+function renderAdminBar(){
+  adminbar.style.display=isAdmin?'flex':'none';
+  adminlink.textContent=isAdmin?'Exit admin':'Admin';
+  if(!isAdmin)return;
+  adminbar.innerHTML='';
+  const mk=(txt,cls,fn)=>{const b=document.createElement('button');b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;return b;};
+  adminbar.appendChild(mk('+ New story','primary',()=>openEditor(-1)));
+  adminbar.appendChild(mk('Reset all to defaults','danger',()=>{
+    if(!confirm('Discard all custom stories and restore the original set?'))return;
+    stories=cloneSeed();saveStories();
+    curCat=getCats()[0];storyIdx=stories.findIndex(s=>s.cat===curCat);sceneIdx=0;
+    buildCats();buildTabs();render();
+  }));
+}
+adminlink.onclick=()=>{
+  if(isAdmin){isAdmin=false;}
+  else{
+    const p=prompt('Enter admin password:');
+    if(p===null)return;
+    if(p!==ADMIN_PASS){alert('Incorrect password.');return;}
+    isAdmin=true;
+  }
+  renderAdminBar();buildTabs();
+};
+
+function deleteStory(i){
+  if(!isAdmin)return;
+  if(!confirm('Delete the story "'+stories[i].name+'"? This cannot be undone.'))return;
+  stories.splice(i,1);
+  if(!stories.length)stories=cloneSeed();
+  saveStories();
+  if(!getCats().includes(curCat))curCat=getCats()[0];
+  storyIdx=Math.max(0,stories.findIndex(s=>s.cat===curCat));
+  sceneIdx=0;buildCats();buildTabs();render();
+}
+
+function escapeHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function openEditor(i){
+  editIdx=i;
+  const s = i>=0 ? JSON.parse(JSON.stringify(stories[i]))
+                  : {cat:curCat||'Personal Finance',name:'',scenes:[{ph:'story',cap:'',svg:''}]};
+  document.getElementById('modalTitle').textContent = i>=0 ? 'Edit story' : 'New story';
+  document.getElementById('ed-name').value=s.name;
+  document.getElementById('ed-cat').value=s.cat;
+  document.getElementById('catlist').innerHTML=getCats().map(c=>'<option value="'+c+'">').join('');
+  edScenes=s.scenes.map(x=>({ph:x.ph||'story',cap:x.cap||'',svg:x.svg||''}));
+  renderScenes();
+  modal.classList.add('show');
+}
+
+function renderScenes(){
+  const wrap=document.getElementById('ed-scenes');
+  wrap.innerHTML='';
+  edScenes.forEach((sc,idx)=>{
+    const box=document.createElement('div');
+    box.className='scene-ed';
+    box.innerHTML=
+      '<div class="row"><b>Scene '+(idx+1)+'</b>'+
+      '<select data-k="ph" data-i="'+idx+'">'+
+        ['story','morph','concept'].map(p=>'<option value="'+p+'"'+(sc.ph===p?' selected':'')+'>'+p+'</option>').join('')+
+      '</select>'+
+      '<button class="mini" data-up="'+idx+'">▲</button>'+
+      '<button class="mini" data-down="'+idx+'">▼</button>'+
+      '<button class="mini" data-del="'+idx+'">Delete</button></div>'+
+      '<label>Caption (HTML allowed: &lt;b&gt; gold, &lt;span class="c"&gt; green, &lt;span class="r"&gt; red, &lt;span class="map"&gt; mapping line)</label>'+
+      '<textarea rows="3" data-k="cap" data-i="'+idx+'">'+escapeHtml(sc.cap)+'</textarea>'+
+      '<label>SVG markup (the picture for this scene)</label>'+
+      '<textarea rows="4" data-k="svg" data-i="'+idx+'">'+escapeHtml(sc.svg)+'</textarea>';
+    wrap.appendChild(box);
+  });
+  wrap.querySelectorAll('select,textarea').forEach(el=>{
+    el.oninput=el.onchange=()=>{edScenes[+el.dataset.i][el.dataset.k]=el.value;};
+  });
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(edScenes.length<=1){alert('A story needs at least one scene.');return;}
+    edScenes.splice(+b.dataset.del,1);renderScenes();
+  });
+  wrap.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.up;if(i>0){[edScenes[i-1],edScenes[i]]=[edScenes[i],edScenes[i-1]];renderScenes();}
+  });
+  wrap.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.down;if(i<edScenes.length-1){[edScenes[i+1],edScenes[i]]=[edScenes[i],edScenes[i+1]];renderScenes();}
+  });
+}
+
+document.getElementById('ed-addscene').onclick=()=>{
+  edScenes.push({ph:'concept',cap:'',svg:''});renderScenes();
+};
+document.getElementById('ed-cancel').onclick=()=>modal.classList.remove('show');
+document.getElementById('ed-save').onclick=()=>{
+  const name=document.getElementById('ed-name').value.trim();
+  const cat=document.getElementById('ed-cat').value.trim();
+  if(!name){alert('Please give the story a name.');return;}
+  if(!cat){alert('Please give the story a category.');return;}
+  if(!edScenes.length){alert('Add at least one scene.');return;}
+  const obj={cat:cat,name:name,scenes:edScenes.map(s=>({ph:s.ph||'story',cap:s.cap||'',svg:s.svg||''}))};
+  if(editIdx>=0)stories[editIdx]=obj; else stories.push(obj);
+  saveStories();
+  modal.classList.remove('show');
+  curCat=cat;
+  storyIdx=editIdx>=0?editIdx:stories.length-1;
+  sceneIdx=0;buildCats();buildTabs();render();
+};
+modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show');};
+
+buildCats();buildTabs();renderAdminBar();render();play();
+</script>
+</body>
+</html>
